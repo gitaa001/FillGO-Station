@@ -74,13 +74,8 @@ export default function Topbar() {
         <div className="flex items-center gap-3 shrink-0">
 
           {/* Notif bell */}
-          <button className="relative text-gray-500 hover:text-gray-800 transition-colors p-1">
+          <button className="relative text-gray-500 hover:text-gray-800 transition-colors p-1" onClick={() => router.push("/pengelola/notifikasi")}>
             <FiBell size={20} />
-            {NOTIF_COUNT > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 rounded-full text-[10px] text-white flex items-center justify-center font-bold leading-none">
-                {NOTIF_COUNT}
-              </span>
-            )}
           </button>
 
           {/* Email */}

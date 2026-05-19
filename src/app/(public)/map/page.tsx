@@ -9,10 +9,8 @@ import {
   FaPaperPlane,
 } from "react-icons/fa";
 
-import {
-  dispensers,
-  type Dispenser,
-} from "@/lib/dispenser";
+import { dispensers, type Dispenser } from "@/lib/dispenser";
+import computeWaterLevel from "@/lib/computeWaterLevel";
 
 import BottomNavbar from "@/components/navbar";
 import WaterQuality from "@/components/waterQuality";
@@ -64,31 +62,13 @@ export default function MapPage() {
     selectedDispenser?.isLive &&
     sensorData !== null;
 
-  const liveWaterLevel =
-    sensorData?.turbidity !== undefined
-      ? Math.max(
-          15,
-          Math.min(
-            100,
-            Math.round(
-              sensorData.turbidity > 1800
-                ? 90
-                : sensorData.turbidity > 1400
-                ? 50 +
-                  ((sensorData.turbidity -
-                    1400) /
-                    400) *
-                    40
-                : 30
-            )
-          )
-        )
-      : 92;
+  const { level: liveWaterLevel, status: liveStatusCode } =
+    computeWaterLevel(sensorData?.turbidity);
 
   const liveStatus =
-    liveWaterLevel <= 30
+    liveStatusCode === "empty"
       ? "Kosong"
-      : liveWaterLevel <= 60
+      : liveStatusCode === "almost_empty"
       ? "Hampir Habis"
       : "Tersedia";
 

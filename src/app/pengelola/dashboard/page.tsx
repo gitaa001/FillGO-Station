@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 
 import StatCard from "@/components/pengelola/StatCard";
-import NotifikasiList from "@/components/pengelola/NotifikasiList";
 
 import {
   FiDroplet,
@@ -14,9 +13,8 @@ import {
   FiCalendar,
 } from "react-icons/fi";
 
-import {
-  dispensers,
-} from "@/lib/dispenser";
+import { dispensers } from "@/lib/dispenser";
+import computeWaterLevel from "@/lib/computeWaterLevel";
 
 type SensorData = {
   ph: number;
@@ -329,30 +327,16 @@ export default function DashboardPage() {
         (disp) => {
 
           // LIVE DEVICE
-          if (
-            disp.isLive &&
-            sensorData
-          ) {
-
-            const waterLevel =
-              Math.max(
-                15,
-
-                Math.min(
-                  100,
-
-                  Math.round(
-                    100 -
-                      sensorData.turbidity /
-                        30
-                  )
-                )
-              );
+          if (disp.isLive && sensorData) {
+            const {
+              level: waterLevel,
+              status: statusCode,
+            } = computeWaterLevel(sensorData.turbidity);
 
             const status =
-              waterLevel <= 20
+              statusCode === "empty"
                 ? "Empty"
-                : waterLevel <= 60
+                : statusCode === "almost_empty"
                 ? "Almost Empty"
                 : "Available";
 
@@ -363,17 +347,13 @@ export default function DashboardPage() {
 
               status,
 
-              ph:
-                sensorData.ph,
+              ph: sensorData.ph,
 
-              turbidity:
-                sensorData.turbidity,
+              turbidity: sensorData.turbidity,
 
-              temperature:
-                sensorData.temperature,
+              temperature: sensorData.temperature,
 
-              nextMaintenance:
-                "2026-05-24",
+              nextMaintenance: "2026-05-24",
             };
           }
 
@@ -498,68 +478,164 @@ export default function DashboardPage() {
 
       </div>
 
-      {/* CHARTS */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* NOTIFICATIONS */}
+      <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
 
-        {/* DONUT */}
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+        <div className="flex items-center justify-between mb-4">
 
-          <h2 className="text-sm font-semibold text-gray-700 mb-4">
-            Dispenser Status
-            Distribution
+          <h2 className="text-base font-semibold text-gray-900">
+            Realtime Notifications
           </h2>
 
-          <DonutChart
-            available={
-              availableCount
-            }
-            almostEmpty={
-              almostEmptyCount
-            }
-            empty={emptyCount}
-            total={
-              enrichedDispensers.length
-            }
-          />
+          <span className="text-xs text-gray-400">
+            Auto updated
+          </span>
 
         </div>
 
-        {/* SPARKLINE */}
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+        <div className="space-y-3">
 
-          <h2 className="text-sm font-semibold text-gray-700 mb-1">
-            Today&apos;s Usage
-            Trend
-          </h2>
+          {/* pH */}
+          {sensorData &&
+            sensorData.ph_status !==
+              "NORMAL" && (
 
-          <div className="flex items-end justify-between text-xs text-gray-400 mb-2">
-            {[
-              "8:00",
-              "9:00",
-              "10:00",
-              "11:00",
-              "12:00",
-              "13:00",
-              "14:00",
-              "15:00",
-              "16:00",
-              "17:00",
-              "18:00",
-              "19:00",
-            ].map((t) => (
-              <span key={t}>
-                {t}
-              </span>
-            ))}
-          </div>
+            <div className="rounded-xl border border-red-100 bg-red-50 p-4 flex items-start gap-3">
 
-          <Sparkline />
+              <div className="w-9 h-9 rounded-lg bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+
+                <FiAlertTriangle
+                  size={18}
+                />
+
+              </div>
+
+              <div>
+
+                <h3 className="text-sm font-semibold text-gray-900">
+                  Abnormal pH Level
+                </h3>
+
+                <p className="text-xs text-gray-500 mt-1">
+                  Water detected as{" "}
+                  {
+                    sensorData.ph_status
+                  }{" "}
+                  at Dispenser Koica.
+                </p>
+
+              </div>
+
+            </div>
+          )}
+
+          {/* TURBIDITY */}
+          {sensorData &&
+            sensorData.water_condition ===
+              "KERUH" && (
+
+            <div className="rounded-xl border border-yellow-100 bg-yellow-50 p-4 flex items-start gap-3">
+
+              <div className="w-9 h-9 rounded-lg bg-yellow-100 text-yellow-700 flex items-center justify-center shrink-0">
+
+                <FiAlertTriangle
+                  size={18}
+                />
+
+              </div>
+
+              <div>
+
+                <h3 className="text-sm font-semibold text-gray-900">
+                  Water Turbidity Increased
+                </h3>
+
+                <p className="text-xs text-gray-500 mt-1">
+                  Water condition detected
+                  as cloudy.
+                </p>
+
+              </div>
+
+            </div>
+          )}
+
+          {/* TEMPERATURE */}
+          {sensorData &&
+            (sensorData.temperature <
+              18 ||
+              sensorData.temperature >
+                30) && (
+
+            <div className="rounded-xl border border-yellow-100 bg-yellow-50 p-4 flex items-start gap-3">
+
+              <div className="w-9 h-9 rounded-lg bg-yellow-100 text-yellow-700 flex items-center justify-center shrink-0">
+
+                <FiAlertTriangle
+                  size={18}
+                />
+
+              </div>
+
+              <div>
+
+                <h3 className="text-sm font-semibold text-gray-900">
+                  Temperature Warning
+                </h3>
+
+                <p className="text-xs text-gray-500 mt-1">
+                  Current temperature:
+                  {" "}
+                  {
+                    sensorData.temperature
+                  }
+                  °C
+                </p>
+
+              </div>
+
+            </div>
+          )}
+
+          {/* NORMAL */}
+          {sensorData &&
+            sensorData.ph_status ===
+              "NORMAL" &&
+            sensorData.water_condition !==
+              "KERUH" &&
+            sensorData.temperature >=
+              18 &&
+            sensorData.temperature <=
+              30 && (
+
+            <div className="rounded-xl border border-blue-100 bg-blue-50 p-4 flex items-start gap-3">
+
+              <div className="w-9 h-9 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+
+                <FiCheckCircle
+                  size={18}
+                />
+
+              </div>
+
+              <div>
+
+                <h3 className="text-sm font-semibold text-gray-900">
+                  System Running Normally
+                </h3>
+
+                <p className="text-xs text-gray-500 mt-1">
+                  All water quality
+                  parameters are stable.
+                </p>
+
+              </div>
+
+            </div>
+          )}
 
         </div>
       </div>
-
-      {/* NOTIFICATIONS */}
-      <NotifikasiList />
 
       {/* DISPENSERS */}
       <div>

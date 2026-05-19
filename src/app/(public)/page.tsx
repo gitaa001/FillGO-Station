@@ -13,9 +13,8 @@ import {
   FaSearch,
 } from "react-icons/fa";
 
-import {
-  dispensers,
-} from "@/lib/dispenser";
+import { dispensers } from "@/lib/dispenser";
+import computeWaterLevel from "@/lib/computeWaterLevel";
 
 type SensorData = {
   ph: number;
@@ -192,37 +191,17 @@ export default function Home() {
             </h2>
 
             {filteredDispensers.map((disp) => {
-              // KOICA LIVE SENSOR
-              const isKoica =
-                disp.isLive;
+              const isKoica = disp.isLive;
 
-              const liveWaterLevel =
-                sensorData?.turbidity !== undefined
-                  ? Math.max(
-                      15,
-                      Math.min(
-                        100,
-                        Math.round(
-                          sensorData.turbidity >
-                            1800
-                            ? 90
-                            : sensorData.turbidity >
-                              1400
-                            ? 50 +
-                              ((sensorData.turbidity -
-                                1400) /
-                                400) *
-                                40
-                            : 30
-                        )
-                      )
-                    )
-                  : 92;
+              const {
+                level: liveLevel,
+                status: liveStatusCode,
+              } = computeWaterLevel(sensorData?.turbidity);
 
               const liveStatus =
-                liveWaterLevel <= 30
+                liveStatusCode === "empty"
                   ? "Kosong"
-                  : liveWaterLevel <= 60
+                  : liveStatusCode === "almost_empty"
                   ? "Hampir Habis"
                   : "Tersedia";
 
@@ -232,15 +211,12 @@ export default function Home() {
 
                   name={disp.name}
 
-                  location={
-                    disp.location
-                  }
+                  location={disp.location}
 
                   waterLevel={
                     isKoica
-                      ? liveWaterLevel
-                      : disp.status ===
-                        "available"
+                      ? liveLevel
+                      : disp.status === "available"
                       ? 90
                       : 45
                   }
@@ -248,36 +224,31 @@ export default function Home() {
                   status={
                     isKoica
                       ? liveStatus
-                      : disp.status ===
-                        "available"
+                      : disp.status === "available"
                       ? "Tersedia"
                       : "Hampir Habis"
                   }
 
                   ph={
-                    isKoica &&
-                    sensorData
+                    isKoica && sensorData
                       ? sensorData.ph
                       : 7.1
                   }
 
                   turbidity={
-                    isKoica &&
-                    sensorData
+                    isKoica && sensorData
                       ? sensorData.turbidity
                       : 2000
                   }
 
                   temperature={
-                    isKoica &&
-                    sensorData
+                    isKoica && sensorData
                       ? sensorData.temperature
                       : 24
                   }
 
                   waterCondition={
-                    isKoica &&
-                    sensorData
+                    isKoica && sensorData
                       ? sensorData.water_condition
                       : "Jernih"
                   }
