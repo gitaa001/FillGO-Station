@@ -109,8 +109,14 @@ export async function GET() {
     const orderedLogs =
       latestLogs.reverse();
 
+    // EXTRACT HANYA LOG OBJECTS
+    const logsOnly = 
+      orderedLogs.map(
+        ([_, log]) => log
+      );
+
     return NextResponse.json(
-      orderedLogs
+      logsOnly
     );
 
   } catch (error) {

@@ -206,6 +206,7 @@ const waterStatus =
 
 const temperatureStatus =
   lastLog &&
+  lastLog.temperature !== undefined &&
   lastLog.temperature >= 18 &&
   lastLog.temperature <= 30
     ? "Normal"
@@ -250,18 +251,17 @@ const stats: StatSummary[] =
             "pH Level",
 
           value:
-            lastLog.ph.toFixed(
-              2
-            ),
+            lastLog.ph !== undefined
+              ? lastLog.ph.toFixed(2)
+              : "N/A",
 
           delta:
-            lastLog.ph_status,
+            lastLog.ph_status || "-",
 
           deltaPositive:
-            lastLog.ph >=
-              6.5 &&
-            lastLog.ph <=
-              8.5,
+            lastLog.ph !== undefined
+              ? lastLog.ph >= 6.5 && lastLog.ph <= 8.5
+              : false,
 
           icon: (
             <FlaskConical
@@ -286,10 +286,10 @@ const stats: StatSummary[] =
           label:
             "Turbidity",
 
-          value: `${lastLog.turbidity} NTU`,
+          value: `${lastLog.turbidity !== undefined ? lastLog.turbidity : "N/A"} NTU`,
 
           delta:
-            lastLog.water_condition,
+            lastLog.water_condition || "-",
 
           deltaPositive:
             lastLog.water_condition ===
@@ -318,9 +318,11 @@ const stats: StatSummary[] =
           label:
             "Temperature",
 
-          value: `${lastLog.temperature.toFixed(
-            1
-          )}°C`,
+          value: `${
+            lastLog.temperature !== undefined
+              ? lastLog.temperature.toFixed(1)
+              : "N/A"
+          }°C`,
 
           delta:
             temperatureStatus,
