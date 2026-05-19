@@ -21,6 +21,31 @@ type SensorLog = {
   timestamp: number;
 };
 
+function isValidLog(
+  log: SensorLog
+) {
+
+  return (
+    typeof log.timestamp ===
+      "number" &&
+
+    log.temperature !==
+      -127 &&
+
+    log.temperature > -50 &&
+
+    typeof log.ph ===
+      "number" &&
+
+    log.ph >= 0 &&
+
+    log.ph <= 14 &&
+
+    typeof log.turbidity ===
+      "number"
+  );
+}
+
 export async function GET() {
 
   try {
@@ -49,33 +74,25 @@ export async function GET() {
     const logs =
       snapshot.val();
 
-    // OBJECT → ARRAY
-    const logsArray:
-      SensorLog[] =
-        Object.values(
-          logs
-        );
+    // IMPORTANT:
+    // gunakan Firebase push key
+    const entries =
+      Object.entries(
+        logs
+      ) as [
+        string,
+        SensorLog
+      ][];
 
-    // FILTER LOG VALID
-    const validLogs =
-      logsArray.filter(
-        (log) =>
-
-          typeof log.timestamp ===
-            "number" &&
-
-          log.temperature !==
-            -127 &&
-
-          typeof log.ph ===
-            "number" &&
-
-          typeof log.turbidity ===
-            "number"
+    // FILTER VALID
+    const validEntries =
+      entries.filter(
+        ([_, log]) =>
+          isValidLog(log)
       );
 
     if (
-      validLogs.length ===
+      validEntries.length ===
       0
     ) {
 
@@ -90,15 +107,21 @@ export async function GET() {
       );
     }
 
-    // SORT TERBARU
-    const latestData =
-      validLogs.sort(
-        (a, b) =>
-          b.timestamp -
-          a.timestamp
-      )[0];
+    // SORT BERDASARKAN PUSH KEY
+    validEntries.sort(
+      ([keyA], [keyB]) =>
+        keyA.localeCompare(
+          keyB
+        )
+    );
 
-    // RETURN CLEAN RESPONSE
+    // AMBIL TERBARU
+    const latestData =
+      validEntries[
+        validEntries.length -
+          1
+      ][1];
+
     return Response.json({
       ph: latestData.ph,
 
@@ -116,6 +139,10 @@ export async function GET() {
 
       timestamp:
         latestData.timestamp,
+
+      distance:
+        latestData.distance ??
+        0,
     });
 
   } catch (error) {

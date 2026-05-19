@@ -10,6 +10,7 @@ type FirebaseLog = {
   distance: number;
 
   ph: number;
+
   ph_raw: number;
 
   ph_status: string;
@@ -28,15 +29,30 @@ type FirebaseLog = {
 function isValidLog(
   log: FirebaseLog
 ) {
+
   return (
-    log.timestamp > 0 &&
+    typeof log.timestamp ===
+      "number" &&
+
+    log.temperature !==
+      -127 &&
+
     log.temperature > -50 &&
+
+    typeof log.ph ===
+      "number" &&
+
     log.ph >= 0 &&
-    log.ph <= 14
+
+    log.ph <= 14 &&
+
+    typeof log.turbidity ===
+      "number"
   );
 }
 
 export async function GET() {
+
   try {
 
     const response =
@@ -47,33 +63,54 @@ export async function GET() {
         }
       );
 
+    if (!response.ok) {
+
+      return NextResponse.json(
+        {
+          error:
+            "Failed to fetch Firebase logs",
+        },
+        {
+          status: 500,
+        }
+      );
+    }
+
     const data =
       await response.json();
 
     if (!data) {
+
       return NextResponse.json(
         []
       );
     }
 
-    const logs =
-      Object.values(
-        data
-      ) as FirebaseLog[];
+    // IMPORTANT:
+    // Firebase push key order
+    const entries =
+  Object.entries(data) as [
+    string,
+    FirebaseLog
+  ][];
 
+    // FILTER INVALID
     const cleanedLogs =
-      logs
-        .filter(isValidLog)
+      entries.filter(
+        ([_, log]) => isValidLog(log)
+      );
 
-        .sort(
-          (a, b) =>
-            a.timestamp -
-            b.timestamp
-        )
-        .slice(-30);
+    // AMBIL 30 TERAKHIR
+    const latestLogs =
+      cleanedLogs.slice(
+        -30
+      );
+
+    const orderedLogs =
+      latestLogs.reverse();
 
     return NextResponse.json(
-      cleanedLogs
+      orderedLogs
     );
 
   } catch (error) {
@@ -85,7 +122,6 @@ export async function GET() {
         error:
           "Failed to fetch logs",
       },
-
       {
         status: 500,
       }

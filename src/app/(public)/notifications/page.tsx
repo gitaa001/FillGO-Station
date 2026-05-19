@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -24,6 +25,8 @@ type AppNotification = {
   level: NotificationLevel;
 
   message: string;
+
+  timestamp: number;
 
   timestampLabel: string;
 };
@@ -202,6 +205,54 @@ export default function NotificationsPage() {
     AppNotification[]
   >([]);
 
+  const [
+    notificationPermission,
+    setNotificationPermission,
+  ] = useState<
+    NotificationPermission | "unsupported"
+  >(() => {
+
+    if (
+      typeof window ===
+        "undefined"
+    ) {
+      return "unsupported";
+    }
+
+    return "Notification" in
+      window
+      ? Notification.permission
+      : "unsupported";
+  });
+
+  const lastNotifiedAtRef =
+    useRef<
+      number | null
+    >(null);
+
+  async function
+    requestNotificationPermission() {
+
+    if (
+      !(
+        "Notification" in
+        window
+      )
+    ) {
+      setNotificationPermission(
+        "unsupported"
+      );
+      return;
+    }
+
+    const permission =
+      await Notification.requestPermission();
+
+    setNotificationPermission(
+      permission
+    );
+  }
+
   useEffect(() => {
 
     async function fetchData() {
@@ -237,6 +288,9 @@ export default function NotificationsPage() {
             message:
               "Dispenser Koica sementara tidak direkomendasikan digunakan karena kualitas air sedang diperiksa.",
 
+            timestamp:
+              data.timestamp,
+
             timestampLabel:
               formatTime(
                 data.timestamp
@@ -261,6 +315,9 @@ export default function NotificationsPage() {
 
             message:
               "Suhu air berada di luar rentang normal. Pengguna disarankan berhati-hati.",
+
+            timestamp:
+              data.timestamp,
 
             timestampLabel:
               formatTime(
@@ -292,6 +349,9 @@ export default function NotificationsPage() {
             message:
               "Kualitas air Dispenser Koica telah kembali normal dan aman digunakan.",
 
+            timestamp:
+              data.timestamp,
+
             timestampLabel:
               formatTime(
                 data.timestamp
@@ -313,11 +373,44 @@ export default function NotificationsPage() {
             message:
               "Sistem monitoring berjalan normal.",
 
+            timestamp:
+              data.timestamp,
+
             timestampLabel:
               formatTime(
                 data.timestamp
               ),
           });
+        }
+
+        if (
+          notificationPermission ===
+            "granted"
+        ) {
+
+          const critical =
+            notifList.find(
+              (notification) =>
+                notification.level ===
+                  "critical"
+            );
+
+          if (
+            critical &&
+            lastNotifiedAtRef.current !==
+              critical.timestamp
+          ) {
+
+            new Notification(
+              "Peringatan Dispenser",
+              {
+                body: critical.message,
+              }
+            );
+
+            lastNotifiedAtRef.current =
+              critical.timestamp;
+          }
         }
 
         setNotifications(
@@ -345,7 +438,9 @@ export default function NotificationsPage() {
         interval
       );
 
-  }, []);
+  }, [
+    notificationPermission,
+  ]);
 
   const criticalNotifications =
     notifications.filter(
@@ -368,9 +463,35 @@ export default function NotificationsPage() {
               Notifikasi
             </h1>
 
-            <p className="mt-1 text-sm text-slate-500">
-              Update terbaru sistem
-            </p>
+            <div className="mt-2 flex items-center justify-between gap-3">
+
+              <p className="text-sm text-slate-500">
+                Update terbaru sistem
+              </p>
+
+              <button
+                type="button"
+                onClick={
+                  requestNotificationPermission
+                }
+                className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700"
+                disabled={
+                  notificationPermission ===
+                    "granted" ||
+                  notificationPermission ===
+                    "unsupported"
+                }
+              >
+                {notificationPermission ===
+                "granted"
+                  ? "Notifikasi aktif"
+                  : notificationPermission ===
+                    "unsupported"
+                  ? "Browser tidak mendukung"
+                  : "Aktifkan notifikasi"}
+              </button>
+
+            </div>
 
           </header>
 
